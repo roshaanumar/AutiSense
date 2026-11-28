@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:http/http.dart' as http;
 
 class EditChildScreen extends StatefulWidget {
   final String childId;
@@ -25,6 +29,11 @@ class _EditChildScreenState extends State<EditChildScreen> {
   late final TextEditingController _ageController;
   late final TextEditingController _historyController;
 
+  bool _isLoading = false;
+
+  static const String baseUrl =
+      'https://autisense-api-roshaan.onrender.com';
+
   static const primary = Color(0xFF6B38D4);
   static const background = Color(0xFFF7F9FB);
   static const fieldColor = Color(0xFFF2F4F6);
@@ -35,9 +44,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
   void initState() {
     super.initState();
 
-    _nameController = TextEditingController(
-      text: widget.childName,
-    );
+    _nameController = TextEditingController(text: widget.childName);
     _ageController = TextEditingController(
       text: widget.childAge.toString(),
     );
@@ -76,24 +83,77 @@ class _EditChildScreenState extends State<EditChildScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: primary,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: primary, width: 1.5),
       ),
     );
   }
 
-  void _updateChild() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _updateChild() async {
+    if (_isLoading || !_formKey.currentState!.validate()) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Form validated. Backend update is not connected yet.',
-        ),
-      ),
-    );
+    setState(() => _isLoading = true);
+
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user == null) {
+        throw Exception('Please log in before updating a child.');
+      }
+
+      if (widget.childId.trim().isEmpty) {
+        throw Exception('Child ID is missing.');
+      }
+
+      final token = await user.getIdToken();
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Could not get Firebase authentication token.');
+      }
+
+      final response = await http
+          .put(
+            Uri.parse(
+              '$baseUrl/children/${Uri.encodeComponent(widget.childId)}',
+            ),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'name': _nameController.text.trim(),
+              'age_years': int.parse(_ageController.text.trim()),
+              'developmental_history':
+                  _historyController.text.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 60));
+
+      if (response.statusCode != 200) {
+        throw Exception(
+          'Update failed (${response.statusCode}): ${response.body}',
+        );
+      }
+
+      final updatedChild = jsonDecode(response.body);
+
+      if (updatedChild is! Map<String, dynamic>) {
+        throw Exception('Invalid response from the backend.');
+      }
+
+      if (!mounted) return;
+
+      Navigator.pop(context, updatedChild);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Update failed: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -131,11 +191,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.edit_outlined,
-                      size: 18,
-                      color: primary,
-                    ),
+                    Icon(Icons.edit_outlined, size: 18, color: primary),
                     SizedBox(width: 8),
                     Text(
                       'Child Profile',
@@ -195,8 +251,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
                         icon: Icons.person_outline,
                       ),
                       validator: (value) {
-                        if (value == null ||
-                            value.trim().isEmpty) {
+                        if (value == null || value.trim().isEmpty) {
                           return 'Please enter child name';
                         }
                         return null;
@@ -207,16 +262,13 @@ class _EditChildScreenState extends State<EditChildScreen> {
                       controller: _ageController,
                       keyboardType: TextInputType.number,
                       decoration: fieldDecoration(
-                        label: 'Child Age',
+                        label: 'Child Age (Years)',
                         icon: Icons.cake_outlined,
                       ),
                       validator: (value) {
-                        if (value == null ||
-                            value.trim().isEmpty) {
-                          return 'Please enter child age';
-                        }
-                        if (int.tryParse(value.trim()) == null) {
-                          return 'Please enter a valid whole number';
+                        final age = int.tryParse(value?.trim() ?? '');
+                        if (age == null || age < 1 || age > 5) {
+                          return 'Please enter an age between 1 and 5';
                         }
                         return null;
                       },
@@ -239,9 +291,20 @@ class _EditChildScreenState extends State<EditChildScreen> {
                 width: double.infinity,
                 height: 54,
                 child: ElevatedButton.icon(
-                  onPressed: _updateChild,
-                  icon: const Icon(Icons.save_outlined),
-                  label: const Text('Update Child'),
+                  onPressed: _isLoading ? null : _updateChild,
+                  icon: _isLoading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.save_outlined),
+                  label: Text(
+                    _isLoading ? 'Updating...' : 'Update Child',
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primary,
                     foregroundColor: Colors.white,
@@ -255,7 +318,9 @@ class _EditChildScreenState extends State<EditChildScreen> {
               SizedBox(
                 width: double.infinity,
                 child: TextButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: _isLoading
+                      ? null
+                      : () => Navigator.pop(context),
                   child: const Text('Cancel'),
                 ),
               ),
