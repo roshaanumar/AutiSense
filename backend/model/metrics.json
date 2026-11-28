@@ -1,0 +1,29 @@
+{
+    "dataset_records_after_deduplication": 1054,
+    "training_records": 737,
+    "validation_records": 158,
+    "testing_records": 159,
+    "model": "Random Forest",
+    "random_state": 42,
+    "selected_threshold": 0.6066666666666667,
+    "test_accuracy": 0.9748427672955975,
+    "test_precision": 1.0,
+    "test_recall": 0.9636363636363636,
+    "test_f1_score": 0.9814814814814815,
+    "test_confusion_matrix": [
+        [
+            49,
+            0
+        ],
+        [
+            4,
+            106
+        ]
+    ],
+    "excluded_columns": [
+        "Case_No",
+        "Qchat-10-Score"
+    ],
+    "target_column": "Class/ASD Traits",
+    "note": "Screening aid only. Results are not a medical diagnosis."
+}

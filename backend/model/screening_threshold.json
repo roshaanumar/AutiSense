@@ -1,0 +1,7 @@
+{
+    "threshold": 0.6066666666666667,
+    "target_recall": 0.9,
+    "validation_recall": 0.908256880733945,
+    "validation_precision": 1.0,
+    "status": "Target recall achieved on validation data."
+}
