@@ -37,6 +37,8 @@ dependencies:
   firebase_core: ^4.13.0
   cloud_firestore: ^6.8.0
   http: ^1.6.0
+  camera: ^0.12.2
+  tflite_flutter_gdx_plus: ^0.12.3
 
 dev_dependencies:
   flutter_test:
@@ -59,6 +61,11 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Emotion Mirror model and its labels.
+  assets:
+    - assets/emotion.tflite
+    - assets/labels.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:
