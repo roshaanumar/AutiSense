@@ -1,10 +1,10 @@
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
-import 'dart:convert';
 
 import 'firebase_options.dart';
 import 'screens/register_screen.dart';
@@ -29,7 +29,7 @@ class AutiSenseApp extends StatelessWidget {
       Uri.parse('https://autisense-api-roshaan.onrender.com/'),
     );
 
-    return jsonDecode(response.body);
+    return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
   Future<String> fetchFirebaseStatus() async {
@@ -93,13 +93,14 @@ class AutiSenseApp extends StatelessWidget {
           centerTitle: true,
         ),
         body: Center(
-          child: FutureBuilder(
+          child: FutureBuilder<List<dynamic>>(
             future: Future.wait([
               fetchBackendMessage(),
               fetchFirebaseStatus(),
             ]),
-            builder: (context, AsyncSnapshot<List<dynamic>> snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
+            builder: (context, snapshot) {
+              if (snapshot.connectionState ==
+                  ConnectionState.waiting) {
                 return const CircularProgressIndicator();
               }
 
@@ -122,17 +123,11 @@ class AutiSenseApp extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-
                     const SizedBox(height: 20),
-
                     Text('Backend says: $backendMessage'),
-
                     const SizedBox(height: 10),
-
                     Text('Firebase status: $firebaseStatus'),
-
                     const SizedBox(height: 30),
-
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
@@ -148,9 +143,7 @@ class AutiSenseApp extends StatelessWidget {
                         child: const Text('Parent Registration'),
                       ),
                     ),
-
                     const SizedBox(height: 12),
-
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
@@ -166,9 +159,7 @@ class AutiSenseApp extends StatelessWidget {
                         child: const Text('Parent Login'),
                       ),
                     ),
-
                     const SizedBox(height: 12),
-
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
@@ -177,9 +168,7 @@ class AutiSenseApp extends StatelessWidget {
                         label: const Text('My Children'),
                       ),
                     ),
-
                     const SizedBox(height: 12),
-
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(

@@ -1,0 +1,22 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // A signed-in parent can read and write only their own document
+    // and everything stored under it.
+    match /parents/{userId}/{document=**} {
+      allow read, write: if request.auth != null
+                         && request.auth.uid == userId;
+    }
+
+    // Temporary: the home screen reads this without sign-in to show
+    // the Firebase connection status. Never store real data here.
+    // Remove this block when that check is removed from main.dart.
+    match /test_connection/{docId} {
+      allow read: if true;
+    }
+
+    // All other paths are denied.
+  }
+}
