@@ -23,7 +23,7 @@ Note: the backend is hosted on Render's free tier, which spins down after inacti
 ## Project Structure
 
 AutiSense/
-- frontend/ — Flutter Web app
+- frontend/ — Flutter Mobile app
 - backend/ — FastAPI server
 - README.md
 
