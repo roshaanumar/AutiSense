@@ -1,85 +1,288 @@
 # AutiSense
 
-AI-powered autism early detection and monitoring application — Final Year Project.
+**AI-Powered Autism Early Detection & Monitoring Application**
 
-**Team:** Roshaan, Amna, Rafey
+AutiSense is a Final Year Project (FYP) focused on developing an AI-powered application to support early autism screening and developmental monitoring in children.
 
-## Architecture
+**Team Members:** Roshaan Umar, Amna Tajamal, Muhammad Rafey Rana
 
-Flutter Web (frontend/) sends requests to FastAPI (backend/), which connects to Firebase Firestore for data storage.
+## Project Architecture
 
-- **Frontend:** Flutter Web, deployed on Vercel
-- **Backend:** FastAPI (Python), deployed on Render
-- **Database:** Firebase Firestore
+AutiSense follows a mobile application and backend architecture.
 
-## Live Deployment
+- **Frontend:** Flutter (Android Mobile Application)
+- **Backend:** FastAPI (Python)
+- **Machine Learning:** Scikit-learn, Random Forest
+- **Database:** Firebase Cloud Firestore
+- **Authentication:** Firebase Authentication and Firebase Admin SDK
+- **Backend Hosting:** Render
 
-- Frontend: https://autisense-phi.vercel.app
-- Backend: https://autisense-backend-m4du.onrender.com
-- Backend API docs: https://autisense-backend-m4du.onrender.com/docs
+### System Workflow
 
-Note: the backend is hosted on Render's free tier, which spins down after inactivity. The first request after idle time may take 30–60 seconds to respond.
+1. Parents access the application and authenticate using Firebase Authentication.
+2. The application communicates with the FastAPI backend.
+3. The backend verifies Firebase ID tokens.
+4. Child profiles and related information are stored in Cloud Firestore.
+5. The machine learning model processes screening questionnaire inputs and returns screening results.
+
+**Important:** AutiSense provides screening assistance, not a medical diagnosis.
+
+## Implemented Features
+
+### Backend and Machine Learning
+
+- FastAPI backend setup and deployment.
+- Random Forest screening model.
+- Data preprocessing and model evaluation.
+- Saved model pipeline, threshold, and evaluation metrics.
+- Screening API endpoints.
+- Firebase Admin SDK integration.
+- Firebase ID token verification.
+- Firestore integration.
+- Parent-specific child profile management.
+- Child Profile CRUD APIs:
+  - Create child profile.
+  - Retrieve all child profiles.
+  - Retrieve a specific child profile.
+  - Update child profile.
+  - Delete child profile.
+
+### Frontend
+
+- Flutter application structure.
+- Firebase integration.
+- Frontend-to-backend communication.
+
+## Live Backend Deployment
+
+- **Backend API:** https://autisense-api-roshaan.onrender.com
+- **API Documentation (Swagger):** https://autisense-api-roshaan.onrender.com/docs
+
+The backend is hosted on Render's free tier. The service may spin down after inactivity, so the first request can take additional time to respond.
 
 ## Project Structure
 
+```text
 AutiSense/
-- frontend/ — Flutter Mobile app
-- backend/ — FastAPI server
-- README.md
+│
+├── backend/
+│   ├── data/
+│   ├── model/
+│   ├── routers/
+│   │   └── children.py
+│   ├── main.py
+│   ├── firebase_config.py
+│   ├── firebase_auth.py
+│   ├── requirements.txt
+│   └── .gitignore
+│
+├── frontend/
+│
+└── README.md
+```
 
-## Local Setup
+Additional files may be added as development continues.
+
+## Local Development Setup
 
 ### Prerequisites
 
-Install these on your machine before starting:
+Install the following:
+
 - Git
-- Python 3.11+ (avoid 3.13 if possible — some ML libraries lag behind on support)
-- Node.js
-- Flutter SDK — extract to a path with no spaces (e.g. C:\src\flutter), add the bin folder to PATH, then run flutter doctor
+- Python 3.11 or later
+- Flutter SDK
+- Android Studio or another supported Android development environment
+- Firebase project access
 
-### Clone the repo
+### 1. Clone the Repository
 
+```bash
 git clone https://github.com/roshaanumar/AutiSense.git
 cd AutiSense
+```
 
-### Create your own branch
+### 2. Create a Feature Branch
 
-git checkout -b yourname/feature-area
+Do not commit directly to `main`.
 
-### Backend setup
+```bash
+git checkout -b yourname/feature-name
+```
 
+### 3. Backend Setup
+
+Navigate to the backend directory:
+
+```powershell
 cd backend
-python -m venv venv
-venv\Scripts\activate
+```
+
+Create a virtual environment:
+
+```powershell
+python -m venv .venv
+```
+
+Activate it:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Install dependencies:
+
+```powershell
 pip install -r requirements.txt
+```
+
+Start the FastAPI development server:
+
+```powershell
 uvicorn main:app --reload
+```
 
-Verify: visit http://127.0.0.1:8000 — should show a welcome message in JSON format.
+The local backend will be available at:
 
-### Frontend setup
+```text
+http://127.0.0.1:8000
+```
 
+Swagger API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### 4. Firebase Backend Configuration
+
+The backend uses Firebase Admin SDK to authenticate requests and access Firestore.
+
+For local development:
+
+1. Obtain Firebase service account credentials from the Firebase project administrator.
+2. Store the credentials securely in the backend directory.
+3. Configure the environment variable:
+
+```powershell
+$env:FIREBASE_SERVICE_ACCOUNT_PATH="firebase-service-account.json"
+```
+
+4. Never commit service account credentials to GitHub.
+
+For Render deployment, configure the Firebase service account as a Secret File and set the environment variable to its mounted path.
+
+```text
+FIREBASE_SERVICE_ACCOUNT_PATH=/etc/secrets/firebase-service-account.json
+```
+
+### 5. Frontend Setup
+
+Navigate to the frontend directory:
+
+```powershell
 cd frontend
+```
+
+Install Flutter dependencies:
+
+```powershell
 flutter pub get
-flutter run -d chrome
+```
 
-This should work immediately — Firebase config (firebase_options.dart) is already committed, so you don't need to run flutterfire configure again.
+Check the Flutter environment:
 
-### Verify the full pipeline locally
+```powershell
+flutter doctor
+```
 
-With both servers running, the app should show a welcome message, a backend confirmation message, and a Firebase connection status, all on one screen.
+Run the application on an available Android emulator or connected Android device:
 
-Note: main.dart currently points to the deployed Render backend URL, not 127.0.0.1:8000. If you want to test against your own local backend, temporarily change the URL in frontend/lib/main.dart back to http://127.0.0.1:8000/ — just don't commit that change.
+```powershell
+flutter run
+```
+
+## API Endpoints
+
+### General
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | Backend welcome message |
+| GET | `/model-info` | Machine learning model information |
+| POST | `/screen` | Generate screening result |
+
+### Child Profiles
+
+All child-profile endpoints require a valid Firebase ID token.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/children/` | Create a child profile |
+| GET | `/children/` | Retrieve all child profiles |
+| GET | `/children/{child_id}` | Retrieve a specific child |
+| PUT | `/children/{child_id}` | Update a child profile |
+| DELETE | `/children/{child_id}` | Delete a child profile |
+
+Authentication header:
+
+```text
+Authorization: Bearer <FIREBASE_ID_TOKEN>
+```
+
+Child profiles are stored under the authenticated parent's Firestore collection.
+
+```text
+parents/
+    parent_uid/
+        children/
+            child_id/
+```
 
 ## Git Workflow
 
-- main is the stable branch — don't commit directly to it
-- Create a branch per feature/person: yourname/what-youre-working-on
-- Push your branch, then open a Pull Request into main on GitHub
-- Get it reviewed (even informally) before merging
-- Delete your branch after merging, unless you're still actively using it
+The `main` branch is the shared stable branch.
 
-## Environment Notes
+Follow this workflow when contributing:
 
-- Firebase config in firebase_options.dart is public/safe to commit — it is not a secret
-- Firestore is currently in test-mode-equivalent rules (open read/write) — this must change before any real user data is stored
-- venv/, build/, .dart_tool/ are gitignored — never commit these
+1. Pull the latest changes from `main`.
+2. Create a separate feature branch.
+3. Implement and test your changes.
+4. Commit your changes.
+5. Push your branch to GitHub.
+6. Create a Pull Request targeting `main`.
+7. Review and merge the Pull Request.
+
+Example:
+
+```bash
+git checkout main
+git pull origin main
+git checkout -b yourname/feature-name
+
+git add .
+git commit -m "Describe your changes"
+git push -u origin yourname/feature-name
+```
+
+## Security Notes
+
+- Never commit Firebase service account JSON files.
+- Never commit passwords, private keys, or authentication tokens.
+- Keep local virtual environments and generated build files out of Git.
+- Backend endpoints use Firebase ID token verification.
+- Child profile operations are scoped to the authenticated parent's UID.
+- Review Firestore security rules before using real user data.
+- Screening predictions must not be presented as medical diagnoses.
+
+## Project Status
+
+AutiSense is under active development as a Final Year Project.
+
+Current implementation includes the FastAPI backend, Random Forest screening prototype, Firebase authentication, Firestore integration, and child profile management.
+
+Further development includes questionnaire management, screening workflow integration, and additional monitoring features.
+
+---
+
+**Repository:** https://github.com/roshaanumar/AutiSense
