@@ -14,7 +14,7 @@ router = APIRouter(
 
 class ChildProfile(BaseModel):
     name: str = Field(min_length=1)
-    age_years: int = Field(ge=1, le=5)
+    age_months: int = Field(ge=12, le=60)
     developmental_history: Optional[str] = None
 
 

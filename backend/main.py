@@ -3,6 +3,7 @@ import json
 import joblib
 import pandas as pd
 from routers.children import router as children_router
+from routers.questionnaires import router as questionnaires_router
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
@@ -12,6 +13,7 @@ app = FastAPI(
     version="1.0.0"
 )
 app.include_router(children_router)
+app.include_router(questionnaires_router)
 
 # Load trained model and threshold
 BASE_DIR = Path(__file__).resolve().parent
