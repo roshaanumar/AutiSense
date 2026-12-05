@@ -56,6 +56,13 @@ def submit_questionnaire(
             status_code=404,
             detail="Child profile not found"
         )
+    child_data = child_doc.to_dict()
+
+    if child_data.get("age_months") != submission.age_months:
+        raise HTTPException(
+        status_code=400,
+        detail="Submitted age does not match the child's saved profile"
+        ) 
 
     question_ids = [
         response.question_id
