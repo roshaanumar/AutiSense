@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,9 @@ import 'package:http/http.dart' as http;
 
 import 'add_child_screen.dart';
 import 'edit_child_screen.dart';
+import 'questionnaire_screen.dart';
+import 'questionnaire_history_screen.dart';
+import 'prediction_result_screen.dart';
 
 class ChildListScreen extends StatefulWidget {
   const ChildListScreen({super.key});
@@ -62,9 +66,8 @@ class _ChildListScreenState extends State<ChildListScreen> {
       final dynamic data = jsonDecode(response.body);
 
       if (response.statusCode != 200) {
-        final message = data is Map
-            ? data['detail']?.toString()
-            : null;
+        final message =
+            data is Map ? data['detail']?.toString() : null;
 
         throw Exception(
           message ?? 'Failed to load children (${response.statusCode}).',
@@ -116,7 +119,88 @@ class _ChildListScreenState extends State<ChildListScreen> {
     }
   }
 
-  Future<void> _openEditChild(Map<String, dynamic> child) async {
+  Future<void> _openEditChild(
+    Map<String, dynamic> child,
+  ) async {
+    final id = (child['id'] ?? child['child_id'])?.toString();
+
+    if (id == null || id.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This profile has no child ID.'),
+        ),
+      );
+      return;
+    }
+
+    final ageMonths = int.tryParse(
+          child['age_months']?.toString() ?? '',
+        ) ??
+        0;
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EditChildScreen(
+          childId: id,
+          childName: child['name']?.toString() ?? '',
+          childAge: ageMonths,
+          developmentalHistory:
+              child['developmental_history']?.toString() ?? '',
+        ),
+      ),
+    );
+
+    if (mounted) {
+      await _loadChildren();
+    }
+  }
+
+  Future<void> _openQuestionnaire(
+    Map<String, dynamic> child,
+  ) async {
+    final id = (child['id'] ?? child['child_id'])?.toString();
+
+    if (id == null || id.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This profile has no child ID.'),
+        ),
+      );
+      return;
+    }
+
+    final ageMonths = int.tryParse(
+      child['age_months']?.toString() ?? '',
+    );
+
+    if (ageMonths == null || ageMonths < 18 || ageMonths > 24) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Q-CHAT-10 is available for children aged 18–24 months.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => QuestionnaireScreen(
+          childId: id,
+          childName: child['name']?.toString() ?? '',
+          ageMonths: ageMonths,
+        ),
+      ),
+    );
+  }
+
+  // Open Questionnaire History
+  Future<void> _openQuestionnaireHistory(
+    Map<String, dynamic> child,
+  ) async {
     final id = (child['id'] ?? child['child_id'])?.toString();
 
     if (id == null || id.isEmpty) {
@@ -131,22 +215,40 @@ class _ChildListScreenState extends State<ChildListScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => EditChildScreen(
+        builder: (_) => QuestionnaireHistoryScreen(
           childId: id,
           childName: child['name']?.toString() ?? '',
-          childAge: int.tryParse(
-                child['age_years']?.toString() ?? '',
-              ) ??
-              0,
-          developmentalHistory:
-              child['developmental_history']?.toString() ?? '',
         ),
       ),
     );
+  }
 
-    if (mounted) {
-      await _loadChildren();
+  // Open Prediction Result Screen
+  Future<void> _openPredictionResult(
+    Map<String, dynamic> child,
+  ) async {
+    final ageMonths = int.tryParse(
+      child['age_months']?.toString() ?? '',
+    );
+
+    if (ageMonths == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Child age is not available.'),
+        ),
+      );
+      return;
     }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PredictionResultScreen(
+          childName: child['name']?.toString() ?? 'Child',
+          ageMonths: ageMonths,
+        ),
+      ),
+    );
   }
 
   Widget _buildBody() {
@@ -213,7 +315,14 @@ class _ChildListScreenState extends State<ChildListScreen> {
         itemBuilder: (context, index) {
           final child = _children[index];
           final name = child['name']?.toString() ?? 'Unnamed child';
-          final age = child['age_years']?.toString() ?? 'Unknown';
+
+          final ageMonths = int.tryParse(
+            child['age_months']?.toString() ?? '',
+          );
+
+          final ageText = ageMonths != null
+              ? 'Age: $ageMonths months'
+              : 'Age in months not available';
 
           return Card(
             margin: const EdgeInsets.only(bottom: 12),
@@ -224,14 +333,65 @@ class _ChildListScreenState extends State<ChildListScreen> {
               contentPadding: const EdgeInsets.all(16),
               leading: const CircleAvatar(
                 backgroundColor: Color(0xFFE9DDFF),
-                child: Icon(Icons.child_care, color: primary),
+                child: Icon(
+                  Icons.child_care,
+                  color: primary,
+                ),
               ),
               title: Text(
                 name,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-              subtitle: Text('Age: $age years'),
-              trailing: const Icon(Icons.edit_outlined, color: primary),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(ageText),
+                  const SizedBox(height: 5),
+                  SelectableText(
+                    'Child ID: ${child['id'] ?? child['child_id'] ?? 'Not available'}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ],
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Open Questionnaire',
+                    icon: const Icon(
+                      Icons.assignment_outlined,
+                      color: primary,
+                    ),
+                    onPressed: () => _openQuestionnaire(child),
+                  ),
+                  IconButton(
+                    tooltip: 'Questionnaire History',
+                    icon: const Icon(
+                      Icons.history,
+                      color: primary,
+                    ),
+                    onPressed: () =>
+                        _openQuestionnaireHistory(child),
+                  ),
+                  IconButton(
+                    tooltip: 'Screening Result',
+                    icon: const Icon(
+                      Icons.assessment_outlined,
+                      color: primary,
+                    ),
+                    onPressed: () => _openPredictionResult(child),
+                  ),
+                  const Icon(
+                    Icons.edit_outlined,
+                    color: primary,
+                  ),
+                ],
+              ),
               onTap: () => _openEditChild(child),
             ),
           );

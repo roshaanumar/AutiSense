@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -121,7 +122,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
             },
             body: jsonEncode({
               'name': _nameController.text.trim(),
-              'age_years': int.parse(_ageController.text.trim()),
+              'age_months': int.parse(_ageController.text.trim()),
               'developmental_history':
                   _historyController.text.trim(),
             }),
@@ -262,14 +263,17 @@ class _EditChildScreenState extends State<EditChildScreen> {
                       controller: _ageController,
                       keyboardType: TextInputType.number,
                       decoration: fieldDecoration(
-                        label: 'Child Age (Years)',
+                        label: 'Child Age (Months)',
                         icon: Icons.cake_outlined,
+                        hint: 'Enter age from 12 to 36 months',
                       ),
                       validator: (value) {
                         final age = int.tryParse(value?.trim() ?? '');
-                        if (age == null || age < 1 || age > 5) {
-                          return 'Please enter an age between 1 and 5';
+
+                        if (age == null || age < 12 || age > 36) {
+                          return 'Age must be between 12 and 36 months';
                         }
+
                         return null;
                       },
                     ),
