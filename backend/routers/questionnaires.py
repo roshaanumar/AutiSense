@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from typing import List, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from firebase_config import db
 from firebase_auth import verify_firebase_token
@@ -29,6 +29,18 @@ class QuestionnaireSubmission(BaseModel):
         min_length=10,
         max_length=10
     )
+    @field_validator("responses")
+    @classmethod
+    def validate_question_ids(cls, responses):
+        expected_ids = {f"Q{i}" for i in range(1, 11)}
+        received_ids = [response.question_id for response in responses]
+
+        if set(received_ids) != expected_ids or len(received_ids) != 10:
+            raise ValueError(
+                "Each question from Q1 to Q10 must be answered exactly once."
+            )
+
+        return responses
 
 def convert_responses_to_model_inputs(responses):
     answer_map = {
