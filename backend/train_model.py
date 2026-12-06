@@ -20,7 +20,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder
+
 
 
 # --------------------------------------------------
@@ -69,36 +69,24 @@ if df[target_column].isna().any():
 X = df.drop(columns=[target_column])
 y = df[target_column]
 
-# Separate numerical and categorical features
+# Use only age and questionnaire responses as model features
 numeric_features = [
     "Age_Mons",
     "A1", "A2", "A3", "A4", "A5",
     "A6", "A7", "A8", "A9", "A10"
 ]
 
-categorical_features = [
-    "Sex",
-    "Ethnicity",
-    "Jaundice",
-    "Family_mem_with_ASD",
-    "Who completed the test"
-]
-
-# Ensure all expected features exist
-expected_features = numeric_features + categorical_features
+expected_features = numeric_features
 
 missing_features = set(expected_features) - set(X.columns)
 
 if missing_features:
     raise ValueError(f"Missing expected features: {missing_features}")
+# Keep only the features used by the model
+X = X[expected_features].copy()
 
-# Convert categorical features to strings
-for column in categorical_features:
-    X[column] = X[column].astype(str).str.strip().str.lower()
-
-# Convert numerical feature to numeric
-X["Age_Mons"] = pd.to_numeric(X["Age_Mons"], errors="raise")
-
+for column in numeric_features:
+    X[column] = pd.to_numeric(X[column], errors="raise")
 
 # --------------------------------------------------
 # 3. Stratified train / validation / test split
@@ -133,11 +121,6 @@ print("Testing records:", len(X_test))
 preprocessor = ColumnTransformer(
     transformers=[
         ("numeric", "passthrough", numeric_features),
-        (
-            "categorical",
-            OneHotEncoder(handle_unknown="ignore"),
-            categorical_features,
-        ),
     ]
 )
 
