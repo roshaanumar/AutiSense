@@ -48,8 +48,5 @@ def predict_screening(age_months: int, answers: dict):
         "prediction_value": prediction,
         "probability": round(probability, 4),
         "threshold": threshold,
-        "screening_note": (
-            "Experimental dataset-based screening aid, "
-            "not a medical diagnosis."
-        )
+        "screening_note": "This is a screening aid, not a medical diagnosis."
     }
