@@ -11,7 +11,7 @@ from model_service import predict_screening
 
 
 router = APIRouter(
-    prefix="/questionnaires",
+    prefix="/children",
     tags=["Questionnaires"]
 )
 
@@ -22,8 +22,6 @@ class QuestionnaireAnswer(BaseModel):
 
 
 class QuestionnaireSubmission(BaseModel):
-    child_id: str = Field(min_length=1)
-    age_months: int = Field(ge=18, le=24)
     questionnaire_version: str = "1.0.0"
     responses: List[QuestionnaireAnswer] = Field(
         min_length=10,
@@ -70,8 +68,9 @@ def get_parent_children_collection(parent_uid: str):
         .collection("children")
     )
 
-@router.post("/submit")
+@router.post("/{child_id}/responses")
 def submit_questionnaire(
+    child_id: str,
     submission: QuestionnaireSubmission,
     current_user: dict = Depends(verify_firebase_token)
 ):
@@ -79,40 +78,16 @@ def submit_questionnaire(
 
     child_ref = get_parent_children_collection(
         parent_uid
-    ).document(submission.child_id)
+    ).document(child_id)
 
-    child_doc = child_ref.get()
-
-    if not child_doc.exists:
+    if not child_ref.get().exists:
         raise HTTPException(
             status_code=404,
             detail="Child profile not found"
         )
 
-    child_data = child_doc.to_dict()
-
-    if child_data.get("age_months") != submission.age_months:
-        raise HTTPException(
-            status_code=400,
-            detail="Submitted age does not match the child's saved profile"
-        )
-
-    question_ids = [
-        response.question_id
-        for response in submission.responses
-    ]
-
-    expected_ids = {f"Q{i}" for i in range(1, 11)}
-
-    if len(set(question_ids)) != 10 or set(question_ids) != expected_ids:
-        raise HTTPException(
-            status_code=400,
-            detail="Exactly one answer is required for each question Q1-Q10"
-        )
-
     submission_data = {
-        "child_id": submission.child_id,
-        "age_months": submission.age_months,
+        "child_id": child_id,
         "questionnaire_version": submission.questionnaire_version,
         "responses": [
             response.model_dump()
@@ -135,90 +110,7 @@ def submit_questionnaire(
     }
 
 
-@router.post("/{child_id}/{submission_id}/predict")
-def predict_questionnaire(
-    child_id: str,
-    submission_id: str,
-    current_user: dict = Depends(verify_firebase_token)
-):
-    parent_uid = current_user["uid"]
-
-    child_ref = get_parent_children_collection(
-        parent_uid
-    ).document(child_id)
-
-    child_doc = child_ref.get()
-
-    if not child_doc.exists:
-        raise HTTPException(
-            status_code=404,
-            detail="Child profile not found"
-        )
-
-    questionnaire_ref = child_ref.collection(
-        "questionnaires"
-    ).document(submission_id)
-
-    questionnaire_doc = questionnaire_ref.get()
-
-    if not questionnaire_doc.exists:
-        raise HTTPException(
-            status_code=404,
-            detail="Questionnaire submission not found"
-        )
-
-    questionnaire_data = questionnaire_doc.to_dict()
-
-    if questionnaire_data.get("status") == "scored":
-        return {
-            "message": "Prediction already exists",
-            "submission_id": submission_id,
-            "result": questionnaire_data.get("prediction")
-        }
-
-    age_months = questionnaire_data["age_months"]
-
-    if not 18 <= age_months <= 24:
-        raise HTTPException(
-            status_code=400,
-            detail="Questionnaire is only supported for ages 18-24 months"
-        )
-
-    responses = questionnaire_data["responses"]
-
-    model_answers = convert_responses_to_model_inputs(
-        responses
-    )
-
-    try:
-        prediction_result = predict_screening(
-            age_months,
-            model_answers
-        )
-    except Exception:
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to generate screening result"
-        )
-
-    scored_at = datetime.now(timezone.utc).isoformat()
-
-    questionnaire_ref.update({
-        "model_inputs": model_answers,
-        "prediction": prediction_result,
-        "scored_at": scored_at,
-        "status": "scored"
-    })
-
-    return {
-        "message": "Screening prediction generated successfully",
-        "submission_id": submission_id,
-        "result": prediction_result,
-        "scored_at": scored_at
-    }
-
-
-@router.get("/{child_id}")
+@router.get("/{child_id}/responses")
 def get_questionnaires(
     child_id: str,
     current_user: dict = Depends(verify_firebase_token)
@@ -244,3 +136,66 @@ def get_questionnaires(
         })
 
     return {"submissions": submissions}
+
+
+@router.post("/{child_id}/screen")
+def screen_child(
+    child_id: str,
+    current_user: dict = Depends(verify_firebase_token)
+):
+    parent_uid = current_user["uid"]
+
+    child_ref = get_parent_children_collection(
+        parent_uid
+    ).document(child_id)
+
+    child_doc = child_ref.get()
+
+    if not child_doc.exists:
+        raise HTTPException(
+            status_code=404,
+            detail="Child profile not found"
+        )
+
+    age_months = child_doc.to_dict()["age_months"]
+
+    if not 12 <= age_months <= 36:
+        raise HTTPException(
+            status_code=400,
+            detail="Screening is only for children aged 12 to 36 months"
+        )
+
+    submissions = list(child_ref.collection("questionnaires").stream())
+
+    if not submissions:
+        raise HTTPException(
+            status_code=404,
+            detail="No questionnaire responses saved for this child"
+        )
+
+    # shortcut: compares ISO timestamp strings, not parsed dates; fine while only this code writes them in UTC
+    latest = max(
+        submissions,
+        key=lambda doc: doc.to_dict()["submitted_at"]
+    )
+
+    model_answers = convert_responses_to_model_inputs(
+        latest.to_dict()["responses"]
+    )
+
+    try:
+        result = predict_screening(age_months, model_answers)
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to generate screening result"
+        )
+
+    child_ref.collection("screenings").document().set({
+        **result,
+        "submission_id": latest.id,
+        "model_inputs": model_answers,
+        "screened_at": datetime.now(timezone.utc).isoformat()
+    })
+
+    return result

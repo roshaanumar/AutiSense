@@ -43,10 +43,7 @@ def model_info():
     return {
         "model": "Random Forest",
         "threshold": 0.6733333333333333,
-        "screening_note": (
-            "Experimental dataset-based screening aid, "
-            "not a medical diagnosis."
-        )
+        "screening_note": "This is a screening aid, not a medical diagnosis."
     }
 
 
