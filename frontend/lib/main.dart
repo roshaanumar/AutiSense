@@ -10,6 +10,7 @@ import 'firebase_options.dart';
 import 'screens/register_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/child_list_screen.dart';
+import 'emotion_mirror/emotion_mirror_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -174,6 +175,22 @@ class AutiSenseApp extends StatelessWidget {
                       child: ElevatedButton(
                         onPressed: () => logout(context),
                         child: const Text('Logout'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const CameraTestPage(),
+                            ),
+                          );
+                        },
+                        child: const Text('Open Emotion Mirror test'),
                       ),
                     ),
                   ],
