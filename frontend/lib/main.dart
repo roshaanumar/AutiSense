@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,11 @@ import 'screens/login_screen.dart';
 import 'screens/child_list_screen.dart';
 import 'emotion_mirror/emotion_mirror_screen.dart';
 import 'emotion_mirror/consent_gate.dart';
+
+const Color primaryPurple = Color(0xFF6B38D4);
+const Color pageBackground = Color(0xFFF7F9FB);
+const Color darkText = Color(0xFF242033);
+const Color mutedText = Color(0xFF777386);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,7 +49,7 @@ class AutiSenseApp extends StatelessWidget {
       return snapshot.docs.first['status'];
     }
 
-    return 'no data found';
+    return 'No data found';
   }
 
   Future<void> logout(BuildContext context) async {
@@ -84,17 +90,100 @@ class AutiSenseApp extends StatelessWidget {
     );
   }
 
+  Widget statusCard({
+    required IconData icon,
+    required String title,
+    required String value,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFEDEAF4)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: primaryPurple, size: 23),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              style: const TextStyle(
+                color: mutedText,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: darkText,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget actionButton({
+    required String title,
+    required IconData icon,
+    required VoidCallback onPressed,
+    bool primary = false,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      height: 54,
+      child: ElevatedButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon, size: 21),
+        label: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor:
+              primary ? primaryPurple : Colors.white,
+          foregroundColor:
+              primary ? Colors.white : primaryPurple,
+          elevation: 0,
+          side: primary
+              ? BorderSide.none
+              : const BorderSide(color: Color(0xFFE7E0F5)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'AutiSense',
       debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        appBar: AppBar(
-          title: const Text('AutiSense'),
-          centerTitle: true,
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: pageBackground,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: primaryPurple,
         ),
-        body: Center(
+        fontFamily: 'Manrope',
+      ),
+      home: Scaffold(
+        body: SafeArea(
           child: FutureBuilder<List<dynamic>>(
             future: Future.wait([
               fetchBackendMessage(),
@@ -103,79 +192,266 @@ class AutiSenseApp extends StatelessWidget {
             builder: (context, snapshot) {
               if (snapshot.connectionState ==
                   ConnectionState.waiting) {
-                return const CircularProgressIndicator();
+                return const Center(
+                  child: CircularProgressIndicator(
+                    color: primaryPurple,
+                  ),
+                );
               }
 
               if (snapshot.hasError) {
-                return Text('Error: ${snapshot.error}');
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'Unable to load connection status.\n${snapshot.error}',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                );
               }
 
-              final backendMessage = snapshot.data![0]['message'];
-              final firebaseStatus = snapshot.data![1];
+              final backendMessage =
+                  snapshot.data![0]['message']?.toString() ??
+                      'Connected';
+
+              final firebaseStatus =
+                  snapshot.data![1].toString();
 
               return SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 30),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Top heading
+                    Row(
+                      children: [
+                        Container(
+                          height: 46,
+                          width: 46,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEDE5FC),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.child_care_rounded,
+                            color: primaryPurple,
+                            size: 29,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'AutiSense',
+                              style: TextStyle(
+                                color: darkText,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              'Child Development Support',
+                              style: TextStyle(
+                                color: mutedText,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 28),
+
+                    // Welcome banner
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0xFF7547DC),
+                            Color(0xFF5125B5),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(30),
+                            ),
+                            child: const Text(
+                              'WELCOME TO AUTISENSE',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                letterSpacing: 1.2,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          const Text(
+                            'Supporting every\nlittle milestone.',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 27,
+                              height: 1.3,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'A supportive space for parents to '
+                            'understand their child’s development.',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.88),
+                              fontSize: 13,
+                              height: 1.6,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          const Row(
+                            children: [
+                              Icon(
+                                Icons.favorite_rounded,
+                                color: Colors.white,
+                                size: 16,
+                              ),
+                              SizedBox(width: 7),
+                              Text(
+                                'Safe, supportive and parent-focused',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 26),
+
+                    // Connection status
                     const Text(
-                      'Welcome to AutiSense',
+                      'System Status',
                       style: TextStyle(
-                        fontSize: 28,
+                        color: darkText,
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    Text('Backend says: $backendMessage'),
-                    const SizedBox(height: 10),
-                    Text('Firebase status: $firebaseStatus'),
-                    const SizedBox(height: 30),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  const RegisterScreen(),
-                            ),
-                          );
-                        },
-                        child: const Text('Parent Registration'),
+                    const SizedBox(height: 13),
+
+                    Row(
+                      children: [
+                        statusCard(
+                          icon: Icons.cloud_done_outlined,
+                          title: 'Backend',
+                          value: backendMessage,
+                        ),
+                        const SizedBox(width: 12),
+                        statusCard(
+                          icon: Icons.local_fire_department_outlined,
+                          title: 'Firebase',
+                          value: firebaseStatus,
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 27),
+
+                    // Parent actions
+                    const Text(
+                      'Get Started',
+                      style: TextStyle(
+                        color: darkText,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  const LoginScreen(),
-                            ),
-                          );
-                        },
-                        child: const Text('Parent Login'),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Choose an option to continue.',
+                      style: TextStyle(
+                        color: mutedText,
+                        fontSize: 13,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: () => openChildList(context),
-                        icon: const Icon(Icons.child_care),
-                        label: const Text('My Children'),
-                      ),
+
+                    const SizedBox(height: 16),
+
+                    actionButton(
+                      title: 'Parent Registration',
+                      icon: Icons.person_add_alt_1_rounded,
+                      primary: true,
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                const RegisterScreen(),
+                          ),
+                        );
+                      },
                     ),
+
                     const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () => logout(context),
-                        child: const Text('Logout'),
+
+                    actionButton(
+                      title: 'Parent Login',
+                      icon: Icons.login_rounded,
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                const LoginScreen(),
+                          ),
+                        );
+                      },
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    actionButton(
+                      title: 'My Children',
+                      icon: Icons.child_friendly_rounded,
+                      onPressed: () => openChildList(context),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    actionButton(
+                      title: 'Logout',
+                      icon: Icons.logout_rounded,
+                      onPressed: () => logout(context),
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    const Center(
+                      child: Text(
+                        'AutiSense • Supporting parents, every step.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: mutedText,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),

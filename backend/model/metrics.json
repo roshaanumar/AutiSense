@@ -5,19 +5,19 @@
     "testing_records": 159,
     "model": "Random Forest",
     "random_state": 42,
-    "selected_threshold": 0.6066666666666667,
-    "test_accuracy": 0.9748427672955975,
+    "selected_threshold": 0.6733333333333333,
+    "test_accuracy": 0.9559748427672956,
     "test_precision": 1.0,
-    "test_recall": 0.9636363636363636,
-    "test_f1_score": 0.9814814814814815,
+    "test_recall": 0.9363636363636364,
+    "test_f1_score": 0.9671361502347418,
     "test_confusion_matrix": [
         [
             49,
             0
         ],
         [
-            4,
-            106
+            7,
+            103
         ]
     ],
     "excluded_columns": [

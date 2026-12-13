@@ -67,7 +67,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
         },
         body: jsonEncode({
           'name': _nameController.text.trim(),
-          'age_years': int.parse(_ageController.text.trim()),
+          'age_months': int.parse(_ageController.text.trim()),
           'developmental_history':
               _historyController.text.trim(),
         }),
@@ -92,7 +92,9 @@ class _AddChildScreenState extends State<AddChildScreen> {
 
         Navigator.pop(
           context,
-          childData is Map ? Map<String, dynamic>.from(childData) : null,
+          childData is Map
+              ? Map<String, dynamic>.from(childData)
+              : null,
         );
       } else {
         final errorMessage = responseData is Map
@@ -131,13 +133,10 @@ class _AddChildScreenState extends State<AddChildScreen> {
         backgroundColor: Colors.blue,
         foregroundColor: Colors.white,
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
-
         child: Form(
           key: _formKey,
-
           child: Column(
             children: [
               TextFormField(
@@ -160,8 +159,8 @@ class _AddChildScreenState extends State<AddChildScreen> {
                 controller: _ageController,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
-                  labelText: 'Child Age (Years)',
-                  hintText: 'Enter age from 1 to 5',
+                  labelText: 'Child Age (Months)',
+                  hintText: 'Enter age from 12 to 36 months',
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
@@ -171,8 +170,8 @@ class _AddChildScreenState extends State<AddChildScreen> {
 
                   final age = int.tryParse(value.trim());
 
-                  if (age == null || age < 1 || age > 5) {
-                    return 'Age must be between 1 and 5 years';
+                  if (age == null || age < 12 || age > 36) {
+                    return 'Age must be between 12 and 36 months';
                   }
 
                   return null;
@@ -195,16 +194,13 @@ class _AddChildScreenState extends State<AddChildScreen> {
 
               SizedBox(
                 width: double.infinity,
-
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _saveChild,
-
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.all(15),
                   ),
-
                   child: _isLoading
                       ? const CircularProgressIndicator(
                           color: Colors.white,

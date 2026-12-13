@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, Field
 from typing import Optional
@@ -14,7 +13,7 @@ router = APIRouter(
 
 class ChildProfile(BaseModel):
     name: str = Field(min_length=1)
-    age_years: int = Field(ge=1, le=5)
+    age_months: int = Field(ge=12, le=60)
     developmental_history: Optional[str] = None
 
 
@@ -134,6 +133,10 @@ def delete_child(
         "id": doc.id,
         **doc.to_dict()
     }
+
+    for sub in ("questionnaires", "screenings"):
+        for item in doc_ref.collection(sub).stream():
+            item.reference.delete()
 
     doc_ref.delete()
 
