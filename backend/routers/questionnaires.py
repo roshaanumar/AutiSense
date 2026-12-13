@@ -68,6 +68,27 @@ def get_parent_children_collection(parent_uid: str):
         .collection("children")
     )
 
+def get_latest_submission(child_ref):
+    submissions = list(child_ref.collection("questionnaires").stream())
+
+    if not submissions:
+        raise HTTPException(
+            status_code=404,
+            detail="No questionnaire responses saved for this child"
+        )
+
+    # shortcut: compares ISO timestamp strings, not parsed dates; fine while only this code writes them in UTC
+    return max(submissions, key=lambda doc: doc.to_dict()["submitted_at"])
+
+
+# Draft grouping, to be agreed with Rafey before release
+SUMMARY_GROUPS = {
+    "communication": ["A3", "A8", "A9"],
+    "social_interaction": ["A1", "A2", "A4", "A5", "A6", "A7"],
+    "behaviour": ["A10"],
+}
+
+
 @router.post("/{child_id}/responses")
 def submit_questionnaire(
     child_id: str,
@@ -165,19 +186,7 @@ def screen_child(
             detail="Screening is only for children aged 12 to 36 months"
         )
 
-    submissions = list(child_ref.collection("questionnaires").stream())
-
-    if not submissions:
-        raise HTTPException(
-            status_code=404,
-            detail="No questionnaire responses saved for this child"
-        )
-
-    # shortcut: compares ISO timestamp strings, not parsed dates; fine while only this code writes them in UTC
-    latest = max(
-        submissions,
-        key=lambda doc: doc.to_dict()["submitted_at"]
-    )
+    latest = get_latest_submission(child_ref)
 
     model_answers = convert_responses_to_model_inputs(
         latest.to_dict()["responses"]
@@ -199,3 +208,36 @@ def screen_child(
     })
 
     return result
+
+
+@router.get("/{child_id}/summary")
+def get_summary(
+    child_id: str,
+    current_user: dict = Depends(verify_firebase_token)
+):
+    child_ref = get_parent_children_collection(
+        current_user["uid"]
+    ).document(child_id)
+
+    if not child_ref.get().exists:
+        raise HTTPException(
+            status_code=404,
+            detail="Child profile not found"
+        )
+
+    latest = get_latest_submission(child_ref)
+
+    model_answers = convert_responses_to_model_inputs(
+        latest.to_dict()["responses"]
+    )
+
+    return {
+        "submission_id": latest.id,
+        "groups": {
+            group: {
+                "flagged": sum(model_answers[item] for item in items),
+                "total": len(items)
+            }
+            for group, items in SUMMARY_GROUPS.items()
+        }
+    }
