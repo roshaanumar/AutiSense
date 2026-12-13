@@ -1,34 +1,131 @@
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:http/http.dart' as http;
 
-class PredictionResultScreen extends StatelessWidget {
+class PredictionResultScreen extends StatefulWidget {
+  final String childId;
   final String childName;
   final int ageMonths;
 
   const PredictionResultScreen({
     super.key,
+    required this.childId,
     required this.childName,
     required this.ageMonths,
   });
 
+  @override
+  State<PredictionResultScreen> createState() =>
+      _PredictionResultScreenState();
+}
+
+class _PredictionResultScreenState extends State<PredictionResultScreen> {
+  static const String baseUrl =
+      'https://autisense-api-roshaan.onrender.com';
   static const Color primaryPurple = Color(0xFF6B38D4);
   static const Color backgroundColor = Color(0xFFF7F9FB);
   static const Color darkText = Color(0xFF30204F);
   static const Color secondaryText = Color(0xFF716785);
+  static const String disclaimerText =
+      'This is a screening aid, not a medical diagnosis.';
+
+  bool _loading = false;
+  String? _error;
+  Map<String, dynamic>? _result;
+
+  Future<void> _runScreening() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        throw Exception('Please log in again.');
+      }
+
+      final token = await user.getIdToken();
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/children/${widget.childId}/screen'),
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 60));
+
+      final dynamic data = jsonDecode(response.body);
+
+      if (response.statusCode != 200) {
+        final message = data is Map ? data['detail']?.toString() : null;
+        throw Exception(
+          message ?? 'Screening failed (${response.statusCode}).',
+        );
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _result = Map<String, dynamic>.from(data as Map);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString().replaceFirst('Exception: ', '');
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  Widget _infoCard(IconData icon, String title, String value) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: primaryPurple, size: 25),
+          const SizedBox(height: 13),
+          Text(
+            title,
+            style: const TextStyle(color: secondaryText, fontSize: 12),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            value,
+            style: const TextStyle(
+              color: darkText,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final prediction =
+        _result?['prediction']?.toString() ?? 'Not run yet';
+    final probability =
+        _result?['probability']?.toString() ?? 'Pending';
+    final threshold =
+        _result?['threshold']?.toString() ?? 'Pending';
+
     return Scaffold(
       backgroundColor: backgroundColor,
       appBar: AppBar(
         backgroundColor: backgroundColor,
         elevation: 0,
-        centerTitle: false,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new,
-              color: darkText, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
+        foregroundColor: darkText,
         title: const Text(
           'Screening Results',
           style: TextStyle(
@@ -44,323 +141,139 @@ class PredictionResultScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Your Child’s Screening',
-                style: TextStyle(
+              Text(
+                widget.childName,
+                style: const TextStyle(
                   color: darkText,
-                  fontSize: 25,
+                  fontSize: 22,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(height: 7),
-              const Text(
-                'A summary of your child’s screening assessment.',
-                style: TextStyle(
+              Text(
+                '${widget.ageMonths} months old',
+                style: const TextStyle(
                   color: secondaryText,
-                  fontSize: 14,
+                  fontSize: 13,
                 ),
               ),
-              const SizedBox(height: 25),
-
-              // Child information card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: primaryPurple.withValues(alpha: 0.06),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      height: 55,
-                      width: 55,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF0E9FF),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Icon(
-                        Icons.child_care_rounded,
-                        color: primaryPurple,
-                        size: 32,
-                      ),
-                    ),
-                    const SizedBox(width: 15),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Child Information',
-                            style: TextStyle(
-                              color: secondaryText,
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            childName,
-                            style: const TextStyle(
-                              color: darkText,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            '$ageMonths months old',
-                            style: const TextStyle(
-                              color: secondaryText,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
               const SizedBox(height: 20),
-
-              // Prediction card
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xFF7849DF),
-                      Color(0xFF5425B5),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: primaryPurple,
                   borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: primaryPurple.withValues(alpha: 0.22),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.auto_awesome_rounded,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 9),
-                        Text(
-                          'SCREENING PREDICTION',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 25),
                     const Text(
-                      'Awaiting Prediction',
+                      'SCREENING PREDICTION',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 24,
+                        fontSize: 11,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 9),
-                    Text(
-                      'Your child’s screening result will appear here '
-                      'once the assessment has been processed.',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontSize: 13,
-                        height: 1.5,
-                      ),
-                    ),
                     const SizedBox(height: 15),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Text(
-                        'Prediction not available yet',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
+                    Text(
+                      prediction,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],
                 ),
               ),
-
-              const SizedBox(height: 20),
-
-              // Probability and threshold cards
+              const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
-                    child: _buildInfoCard(
-                      icon: Icons.analytics_outlined,
-                      title: 'Probability',
-                      value: 'Pending',
+                    child: _infoCard(
+                      Icons.analytics_outlined,
+                      'Probability',
+                      probability,
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: _buildInfoCard(
-                      icon: Icons.speed_rounded,
-                      title: 'Threshold',
-                      value: 'Pending',
+                    child: _infoCard(
+                      Icons.speed_rounded,
+                      'Threshold',
+                      threshold,
                     ),
                   ),
                 ],
               ),
-
-              const SizedBox(height: 22),
-
-              // Disclaimer
+              const SizedBox(height: 16),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                ),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: _loading ? null : _runScreening,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryPurple,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: _loading
+                      ? const CircularProgressIndicator(
+                          color: Colors.white,
+                        )
+                      : const Text('Get screening result'),
+                ),
+              ),
+              const SizedBox(height: 20),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   color: const Color(0xFFEEE8FC),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: const Color(0xFFDED1FA),
-                  ),
                 ),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.info_outline_rounded,
-                          color: primaryPurple,
-                        ),
-                        SizedBox(width: 9),
-                        Text(
-                          'Important Information',
-                          style: TextStyle(
-                            color: darkText,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 12),
-                    Text(
-                      'This is a screening aid, not a medical diagnosis.',
+                    const Text(
+                      'Important Information',
                       style: TextStyle(
+                        color: darkText,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      disclaimerText,
+                      style: const TextStyle(
                         color: secondaryText,
-                        fontSize: 12,
-                        height: 1.6,
+                        fontSize: 13,
                       ),
                     ),
                   ],
                 ),
               ),
-
-              const SizedBox(height: 25),
-
-              // Back button
+              const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
-                height: 54,
-                child: ElevatedButton.icon(
+                height: 50,
+                child: OutlinedButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: Colors.white,
-                  ),
-                  label: const Text(
-                    'Back to My Children',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryPurple,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
+                  child: const Text('Back to My Children'),
                 ),
               ),
-
-              const SizedBox(height: 20),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildInfoCard({
-    required IconData icon,
-    required String title,
-    required String value,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: primaryPurple.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: primaryPurple, size: 25),
-          const SizedBox(height: 13),
-          Text(
-            title,
-            style: const TextStyle(
-              color: secondaryText,
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            value,
-            style: const TextStyle(
-              color: darkText,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
       ),
     );
   }
