@@ -40,6 +40,7 @@ dependencies:
   firebase_auth: ^6.7.1
   camera: ^0.12.2
   tflite_flutter_gdx_plus: ^0.12.3
+  google_mlkit_face_detection: ^1.0.3
 
 dev_dependencies:
   flutter_test:

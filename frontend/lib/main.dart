@@ -11,6 +11,7 @@ import 'screens/register_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/child_list_screen.dart';
 import 'emotion_mirror/emotion_mirror_screen.dart';
+import 'emotion_mirror/consent_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -181,7 +182,9 @@ class AutiSenseApp extends StatelessWidget {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: () {
+                        onPressed: () async {
+                          final ok = await askCameraConsent(context);
+                          if (!ok || !context.mounted) return;
                           Navigator.push(
                             context,
                             MaterialPageRoute(

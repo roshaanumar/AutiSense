@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'add_child_screen.dart';
 import 'edit_child_screen.dart';
+import '../summary/summary_screen.dart';
 
 class ChildListScreen extends StatefulWidget {
   const ChildListScreen({super.key});
@@ -149,6 +150,21 @@ class _ChildListScreenState extends State<ChildListScreen> {
     }
   }
 
+  void _openSummary(Map<String, dynamic> child) {
+    final id = (child['id'] ?? child['child_id'])?.toString();
+    if (id == null || id.isEmpty) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SummaryScreen(
+          childId: id,
+          childName: child['name']?.toString() ?? '',
+        ),
+      ),
+    );
+  }
+
   Widget _buildBody() {
     if (_isLoading) {
       return const Center(
@@ -231,7 +247,17 @@ class _ChildListScreenState extends State<ChildListScreen> {
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               subtitle: Text('Age: $age years'),
-              trailing: const Icon(Icons.edit_outlined, color: primary),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.assessment_outlined, color: primary),
+                    tooltip: 'View summary',
+                    onPressed: () => _openSummary(child),
+                  ),
+                  const Icon(Icons.edit_outlined, color: primary),
+                ],
+              ),
               onTap: () => _openEditChild(child),
             ),
           );
