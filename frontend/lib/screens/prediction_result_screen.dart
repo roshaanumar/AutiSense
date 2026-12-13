@@ -272,11 +272,7 @@ class PredictionResultScreen extends StatelessWidget {
                     ),
                     SizedBox(height: 12),
                     Text(
-                      'AutiSense is a screening support tool, not a '
-                      'medical diagnostic system. Its results cannot '
-                      'confirm or rule out autism. Please consult a '
-                      'qualified healthcare professional for further '
-                      'evaluation.',
+                      'This is a screening aid, not a medical diagnosis.',
                       style: TextStyle(
                         color: secondaryText,
                         fontSize: 12,
