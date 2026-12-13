@@ -227,6 +227,17 @@ class _ChildListScreenState extends State<ChildListScreen> {
   Future<void> _openPredictionResult(
     Map<String, dynamic> child,
   ) async {
+    final id = (child['id'] ?? child['child_id'])?.toString();
+
+    if (id == null || id.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This profile has no child ID.'),
+        ),
+      );
+      return;
+    }
+
     final ageMonths = int.tryParse(
       child['age_months']?.toString() ?? '',
     );
@@ -244,6 +255,7 @@ class _ChildListScreenState extends State<ChildListScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => PredictionResultScreen(
+          childId: id,
           childName: child['name']?.toString() ?? 'Child',
           ageMonths: ageMonths,
         ),
