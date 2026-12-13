@@ -18,6 +18,11 @@ class CameraTestPage extends StatefulWidget {
 }
 
 class _CameraTestPageState extends State<CameraTestPage> {
+  static const Color primary = Color(0xFF6B38D4);
+  static const Color background = Color(0xFFF7F9FB);
+  static const Color darkText = Color(0xFF30204F);
+  static const Color secondaryText = Color(0xFF716785);
+
   CameraController? _controller;
   Interpreter? _interpreter;
   final FaceDetector _faceDetector = FaceDetector(
@@ -237,34 +242,82 @@ class _CameraTestPageState extends State<CameraTestPage> {
   @override
   Widget build(BuildContext context) {
     final ready = _controller != null && _controller!.value.isInitialized;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Emotion Mirror test')),
-      body: Column(
-        children: [
-          if (ready) SizedBox(height: 300, child: CameraPreview(_controller!)),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Emotion: $_emotion (${(_score * 100).toStringAsFixed(0)}%)',
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+      backgroundColor: background,
+      appBar: AppBar(
+        title: const Text('Emotion Mirror'),
+        backgroundColor: Colors.white,
+        foregroundColor: primary,
+        centerTitle: true,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                height: 300,
+                child: ready
+                    ? CameraPreview(_controller!)
+                    : const ColoredBox(
+                        color: Color(0xFFE9DDFF),
+                        child: Center(
+                          child: CircularProgressIndicator(color: primary),
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Detected expression',
+                    style: TextStyle(color: secondaryText, fontSize: 12),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '$_emotion (${(_score * 100).toStringAsFixed(0)}%)',
+                    style: const TextStyle(
+                      color: darkText,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    _status,
+                    style: const TextStyle(color: secondaryText, fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 50,
+              child: ElevatedButton(
+                onPressed: (ready && !_testing) ? _start : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Text(_status, style: const TextStyle(fontSize: 16)),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: (ready && !_testing) ? _start : null,
-                  child: const Text('Start 60-second test'),
-                ),
-              ],
+                child: const Text('Start 60-second test'),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
