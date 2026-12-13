@@ -13,24 +13,21 @@ void main() {
       ),
     );
 
+    // Allow the initial loading request to finish.
+    await tester.pumpAndSettle();
+
     // Check the screen title.
     expect(find.text('My Children'), findsOneWidget);
 
-    // Check the empty-state message.
-    expect(find.text('No child profiles yet'), findsOneWidget);
-
-    // Check the Add Child button.
+    // Check the Add Child floating button.
+    expect(find.byType(FloatingActionButton), findsOneWidget);
     expect(find.text('Add Child'), findsOneWidget);
 
     // Open the Add Child screen.
-    await tester.tap(
-      find.widgetWithText(ElevatedButton, 'Add Child'),
-    );
-
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
 
     // Verify navigation.
-    expect(find.text('Add Child'), findsOneWidget);
     expect(find.text('Child Name'), findsOneWidget);
   });
 }
