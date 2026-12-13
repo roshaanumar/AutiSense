@@ -10,7 +10,7 @@ AutiSense is a Final Year Project (FYP) focused on developing an AI-powered appl
 
 AutiSense follows a mobile application and backend architecture.
 
-- **Frontend:** Flutter (Android Mobile Application)
+- **Frontend:** Flutter (Android mobile application)
 - **Backend:** FastAPI (Python)
 - **Machine Learning:** Scikit-learn, Random Forest
 - **Database:** Firebase Cloud Firestore
@@ -22,8 +22,8 @@ AutiSense follows a mobile application and backend architecture.
 1. Parents access the application and authenticate using Firebase Authentication.
 2. The application communicates with the FastAPI backend.
 3. The backend verifies Firebase ID tokens.
-4. Child profiles and related information are stored in Cloud Firestore.
-5. The machine learning model processes screening questionnaire inputs and returns screening results.
+4. Child profiles, questionnaire submissions and screening results are stored in Cloud Firestore.
+5. The machine learning model processes the questionnaire answers and returns a screening result.
 
 **Important:** AutiSense provides screening assistance, not a medical diagnosis.
 
@@ -32,25 +32,28 @@ AutiSense follows a mobile application and backend architecture.
 ### Backend and Machine Learning
 
 - FastAPI backend setup and deployment.
-- Random Forest screening model.
-- Data preprocessing and model evaluation.
-- Saved model pipeline, threshold, and evaluation metrics.
-- Screening API endpoints.
-- Firebase Admin SDK integration.
-- Firebase ID token verification.
+- Random Forest screening model, trained on the public toddler screening dataset.
+- Data preprocessing, model evaluation, and a saved model pipeline with its threshold and metrics.
+- Firebase Admin SDK integration and Firebase ID token verification.
 - Firestore integration.
-- Parent-specific child profile management.
-- Child Profile CRUD APIs:
+- Parent-specific child profile management:
   - Create child profile.
   - Retrieve all child profiles.
   - Retrieve a specific child profile.
   - Update child profile.
-  - Delete child profile.
+  - Delete child profile, including its questionnaire and screening records.
+- Questionnaire APIs:
+  - Submit the ten questionnaire answers for a child.
+  - Retrieve the submission history for a child.
+  - Run a screening from the latest submission.
+  - Retrieve a summary of flagged items by group.
 
 ### Frontend
 
 - Flutter application structure.
 - Firebase integration.
+- Login and registration screens.
+- Child profile screens: list, add, and edit.
 - Frontend-to-backend communication.
 
 ## Live Backend Deployment
@@ -66,17 +69,20 @@ The backend is hosted on Render's free tier. The service may spin down after ina
 AutiSense/
 │
 ├── backend/
-│   ├── data/
-│   ├── model/
+│   ├── data/                       Public toddler screening dataset (CSV)
+│   ├── model/                      Saved model, threshold, metrics and charts
 │   ├── routers/
-│   │   └── children.py
-│   ├── main.py
-│   ├── firebase_config.py
-│   ├── firebase_auth.py
+│   │   ├── children.py             Child profile endpoints
+│   │   └── questionnaires.py       Questionnaire, screening and summary endpoints
+│   ├── firebase_auth.py            Firebase ID token verification
+│   ├── firebase_config.py          Firebase Admin SDK setup
+│   ├── main.py                     FastAPI app and general endpoints
+│   ├── model_service.py            Loads the saved model and returns predictions
+│   ├── train_model.py              Trains and saves the screening model
 │   ├── requirements.txt
 │   └── .gitignore
 │
-├── frontend/
+├── frontend/                       Flutter application
 │
 └── README.md
 ```
@@ -161,16 +167,16 @@ The backend uses Firebase Admin SDK to authenticate requests and access Firestor
 For local development:
 
 1. Obtain Firebase service account credentials from the Firebase project administrator.
-2. Store the credentials securely in the backend directory.
-3. Configure the environment variable:
+2. Save the file in the backend directory as `firebase-service-account.json`. The backend finds it there by default.
+3. If you store the file somewhere else, set the environment variable to its path:
 
 ```powershell
-$env:FIREBASE_SERVICE_ACCOUNT_PATH="firebase-service-account.json"
+$env:FIREBASE_SERVICE_ACCOUNT_PATH="C:\path\to\firebase-service-account.json"
 ```
 
 4. Never commit service account credentials to GitHub.
 
-For Render deployment, configure the Firebase service account as a Secret File and set the environment variable to its mounted path.
+For Render deployment, configure the Firebase service account as a Secret File and set the environment variable to its mounted path:
 
 ```text
 FIREBASE_SERVICE_ACCOUNT_PATH=/etc/secrets/firebase-service-account.json
@@ -210,7 +216,6 @@ flutter run
 |---|---|---|
 | GET | `/` | Backend welcome message |
 | GET | `/model-info` | Machine learning model information |
-| POST | `/screen` | Generate screening result |
 
 ### Child Profiles
 
@@ -222,7 +227,18 @@ All child-profile endpoints require a valid Firebase ID token.
 | GET | `/children/` | Retrieve all child profiles |
 | GET | `/children/{child_id}` | Retrieve a specific child |
 | PUT | `/children/{child_id}` | Update a child profile |
-| DELETE | `/children/{child_id}` | Delete a child profile |
+| DELETE | `/children/{child_id}` | Delete a child profile and its questionnaire and screening records |
+
+### Questionnaires and Screening
+
+All endpoints require a valid Firebase ID token.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/children/{child_id}/responses` | Submit the ten questionnaire answers (A to E) |
+| GET | `/children/{child_id}/responses` | Retrieve the child's questionnaire submissions |
+| POST | `/children/{child_id}/screen` | Run a screening from the latest submission (child must be 12 to 36 months old) |
+| GET | `/children/{child_id}/summary` | Count flagged items for each summary group |
 
 Authentication header:
 
@@ -237,6 +253,8 @@ parents/
     parent_uid/
         children/
             child_id/
+                questionnaires/
+                screenings/
 ```
 
 ## Git Workflow
@@ -271,7 +289,7 @@ git push -u origin yourname/feature-name
 - Never commit passwords, private keys, or authentication tokens.
 - Keep local virtual environments and generated build files out of Git.
 - Backend endpoints use Firebase ID token verification.
-- Child profile operations are scoped to the authenticated parent's UID.
+- Child profile and questionnaire operations are scoped to the authenticated parent's UID.
 - Review Firestore security rules before using real user data.
 - Screening predictions must not be presented as medical diagnoses.
 
@@ -279,9 +297,9 @@ git push -u origin yourname/feature-name
 
 AutiSense is under active development as a Final Year Project.
 
-Current implementation includes the FastAPI backend, Random Forest screening prototype, Firebase authentication, Firestore integration, and child profile management.
+The backend includes the FastAPI API, the Random Forest screening model, Firebase authentication, Firestore integration, child profile management, and the questionnaire, screening and summary endpoints.
 
-Further development includes questionnaire management, screening workflow integration, and additional monitoring features.
+On `main`, the frontend includes the login, registration and child profile screens. The questionnaire screen, the results screen and Emotion Mirror are in progress on separate branches and will be merged after review.
 
 ---
 
