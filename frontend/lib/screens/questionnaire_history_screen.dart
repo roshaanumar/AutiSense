@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -60,7 +59,7 @@ class _QuestionnaireHistoryScreenState
       }
 
       final response = await http.get(
-        Uri.parse('$baseUrl/questionnaires/${widget.childId}'),
+        Uri.parse('$baseUrl/children/${widget.childId}/responses'),
         headers: {
           'Authorization': 'Bearer $token',
         },
@@ -78,11 +77,36 @@ class _QuestionnaireHistoryScreenState
         );
       }
 
-      final dynamic records =
-          data is Map ? data['submissions'] : null;
+      // The updated API may return the records as a list directly,
+      // or wrap them in a response object.
+      dynamic records;
+
+      if (data is List) {
+        records = data;
+      } else if (data is Map) {
+        records = data['submissions'] ??
+            data['history'] ??
+            data['data'];
+
+        // Also support an API response containing one submission
+        // with its answers directly under "responses".
+        if (records == null && data['responses'] is List) {
+          final responseItems = data['responses'] as List;
+          if (responseItems.isNotEmpty &&
+              responseItems.first is Map &&
+              (responseItems.first as Map).containsKey('question_id')) {
+            records = [data];
+          } else {
+            records = responseItems;
+          }
+        }
+      }
 
       if (records is! List) {
-        throw Exception('Unexpected questionnaire history response.');
+        throw Exception(
+          'Unexpected questionnaire history response. '
+          'Please share the API response with Roshaan.',
+        );
       }
 
       final submissions = records

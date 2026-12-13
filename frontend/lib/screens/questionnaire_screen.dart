@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -14,7 +13,8 @@ class QuestionnaireScreen extends StatefulWidget {
     super.key,
     required this.childId,
     required this.childName,
-    required this.ageMonths,
+    required this.ageMonths,git branch
+    
   });
 
   @override
@@ -183,14 +183,12 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
       final token = await user.getIdToken();
 
       final response = await http.post(
-        Uri.parse('$baseUrl/questionnaires/submit'),
+        Uri.parse('$baseUrl/children/${widget.childId}/responses'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
         },
         body: jsonEncode({
-          'child_id': widget.childId,
-          'age_months': widget.ageMonths,
           'questionnaire_version': '1.0.0',
           'responses': List.generate(
             10,

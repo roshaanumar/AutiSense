@@ -348,14 +348,6 @@ class _ChildListScreenState extends State<ChildListScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(ageText),
-                  const SizedBox(height: 5),
-                  SelectableText(
-                    'Child ID: ${child['id'] ?? child['child_id'] ?? 'Not available'}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey,
-                    ),
-                  ),
                 ],
               ),
               trailing: Row(
