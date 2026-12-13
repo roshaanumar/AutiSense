@@ -7,6 +7,8 @@ import 'firebase_options.dart';
 import 'screens/register_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/child_list_screen.dart';
+import 'emotion_mirror/consent_gate.dart';
+import 'emotion_mirror/emotion_mirror_screen.dart';
 
 const Color primaryPurple = Color(0xFF6B38D4);
 const Color pageBackground = Color(0xFFF7F9FB);
@@ -279,6 +281,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  Future<void> _openEmotionMirror() async {
+    final ok = await askCameraConsent(context);
+    if (!ok || !mounted) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const CameraTestPage(),
+      ),
+    );
+  }
+
   Future<void> _logout() async {
     try {
       await FirebaseAuth.instance.signOut();
@@ -346,8 +360,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _homeContent() {
-    
-
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 25),
       child: Column(
@@ -511,6 +523,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   },
                 ),
               ),
+            ],
+          ),
+
+          const SizedBox(height: 13),
+
+          Row(
+            children: [
+              Expanded(
+                child: _featureCard(
+                  icon: Icons.face_rounded,
+                  title: 'Emotion Mirror',
+                  subtitle: 'Expression test',
+                  onTap: _openEmotionMirror,
+                ),
+              ),
+              const SizedBox(width: 13),
+              const Expanded(child: SizedBox()),
             ],
           ),
 
