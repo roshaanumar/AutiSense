@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, Field
 from typing import Optional
@@ -134,6 +133,10 @@ def delete_child(
         "id": doc.id,
         **doc.to_dict()
     }
+
+    for sub in ("questionnaires", "screenings"):
+        for item in doc_ref.collection(sub).stream():
+            item.reference.delete()
 
     doc_ref.delete()
 
