@@ -265,13 +265,13 @@ class _EditChildScreenState extends State<EditChildScreen> {
                       decoration: fieldDecoration(
                         label: 'Child Age (Months)',
                         icon: Icons.cake_outlined,
-                        hint: 'Enter age from 12 to 36 months',
+                        hint: 'Enter age from 12 to 60 months',
                       ),
                       validator: (value) {
                         final age = int.tryParse(value?.trim() ?? '');
 
-                        if (age == null || age < 12 || age > 36) {
-                          return 'Age must be between 12 and 36 months';
+                        if (age == null || age < 12 || age > 60) {
+                          return 'Age must be between 12 and 60 months';
                         }
 
                         return null;
