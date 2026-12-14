@@ -1,0 +1,11 @@
+AutiSense
+
+This product includes model weights derived from DeepFace
+(https://github.com/serengil/deepface),
+Copyright (c) 2019 Sefik Ilkin Serengil, licensed under the MIT License.
+The full MIT License text is in the DeepFace repository's LICENSE file.
+
+The model weights were trained on the FER2013 dataset (Goodfellow et al., 2013).
+The FER2013 dataset is listed on Kaggle under the licence "Subject to Competition Rules"
+(https://www.kaggle.com/competitions/challenges-in-representation-learning-facial-expression-recognition-challenge/data).
+The dataset is not redistributed in this repository.
