@@ -81,7 +81,7 @@ def get_latest_submission(child_ref):
     return max(submissions, key=lambda doc: doc.to_dict()["submitted_at"])
 
 
-# Draft grouping, to be agreed with Rafey before release
+# Grouping agreed with Rafey (Phase I)
 SUMMARY_GROUPS = {
     "communication": ["A3", "A8", "A9"],
     "social_interaction": ["A1", "A2", "A4", "A5", "A6", "A7"],
