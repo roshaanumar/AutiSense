@@ -160,7 +160,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
                   labelText: 'Child Age (Months)',
-                  hintText: 'Enter age from 12 to 36 months',
+                  hintText: 'Enter age from 12 to 60 months',
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
@@ -170,8 +170,8 @@ class _AddChildScreenState extends State<AddChildScreen> {
 
                   final age = int.tryParse(value.trim());
 
-                  if (age == null || age < 12 || age > 36) {
-                    return 'Age must be between 12 and 36 months';
+                  if (age == null || age < 12 || age > 60) {
+                    return 'Age must be between 12 and 60 months';
                   }
 
                   return null;
