@@ -299,7 +299,7 @@ AutiSense is under active development as a Final Year Project.
 
 The backend includes the FastAPI API, the Random Forest screening model, Firebase authentication, Firestore integration, child profile management, and the questionnaire, screening and summary endpoints.
 
-On `main`, the frontend includes the login, registration and child profile screens. The questionnaire screen, the results screen and Emotion Mirror are in progress on separate branches and will be merged after review.
+On `main`, the frontend includes the login, registration and child profile screens, the questionnaire screen, the results screen, the summary screen and Emotion Mirror.
 
 ---
 
